@@ -4,7 +4,7 @@ This is a port of the supplied SoulSpring WordPress starter to Cloudflare Worker
 
 ## Cloudflare Workers Builds
 
-This private repository is `OpenRocketsMAPLE/Soulspring.zeroprofit.org`. Connect this repository to the OpenRockets Foundation A3 Cloudflare account using the Cloudflare GitHub app, with access limited to this repository.
+This private repository is `SoulSpring-Foundation/Soulspring-Website`. Connect this repository to the OpenRockets Foundation A3 Cloudflare account using the Cloudflare GitHub app, with access limited to this repository.
 
 In Workers & Pages → Create application → Workers → Import a Git repository, select the repo and enter:
 
@@ -27,18 +27,17 @@ Local verification: `npm test` (four automated test cases). Local preview: `npm 
 
 The public site works without email configuration. Forms are intentionally disabled until the required settings exist. Do not enable them until the organization's approved privacy notice, data handling/retention arrangements, and recipient have been agreed. Never solicit sensitive medical information, financial information or passwords.
 
-1. In Cloudflare Email Service, configure an authorized sending domain and verify the designated SoulSpring recipient. The account administrator must approve the destination address. Do not reuse unrelated OpenRockets mailboxes or credentials.
-2. Add an Email Sending binding named `EMAIL` to the Worker, preferably restricted to the approved destination. For Git-based deployment, add a top-level `send_email` array to `wrangler.jsonc` with an entry `{"name":"EMAIL","destination_address":"APPROVED_RECIPIENT"}` after replacing the placeholder; use a verified destination. See the official Cloudflare send binding docs to confirm configuration.
-3. In Workers settings add runtime variables `CONTACT_FROM` (authorized sender email), `CONTACT_TO` (approved recipient email), and `TURNSTILE_SITE_KEY` (public widget key). To keep non-secret runtime settings through Git deploys, either manage them via Wrangler's `vars` after choosing approved values, or use `keep_vars: true` in Wrangler. This package includes `keep_vars: true`.
-4. In Cloudflare Turnstile, create a widget allowing the final website hostname and any explicitly approved preview host. Add the widget secret as a **runtime secret** `TURNSTILE_SECRET_KEY` (not a build variable or committed file).
-5. Redeploy if necessary. Verify a genuine form submission and delivery with synthetic test data, and test an invalid or expired challenge. Cloudflare Workers Free can send only to verified destination addresses. The code never accepts a recipient from the visitor.
+1. Verify `openrockets.com` in Resend and create an authorized sending-only API key for that domain.
+2. Set the existing Worker runtime secret `RESEND_API_KEY`; retain both Turnstile keys.
+3. Forms send only to `wazihatanzim14@gmail.com` from `SoulSpring <zeroprofit@openrockets.com>`. The old Cloudflare email binding and CONTACT variables are unused. No automatic retries or provider fallback.
+4. After deployment, test the public forms with synthetic information and confirm actual inbox delivery.
 
 The Worker performs server-side Turnstile validation, hostname and action checking, same-origin checking, bounded request reading and validation. No submission database or sensitive data logging is included. It sends submitted data to the approved administrator by email. Delivery acceptance is not a guarantee of inbox delivery. Configure abuse limits and review privacy before enabling public forms.
 
 Docs:
 - https://developers.cloudflare.com/workers/static-assets/get-started/
 - https://developers.cloudflare.com/workers/ci-cd/builds/configuration/
-- https://developers.cloudflare.com/email-service/configuration/send-bindings/
+- https://resend.com/docs/api-reference/emails/send-email
 - https://developers.cloudflare.com/turnstile/get-started/server-side-validation/
 
 ## Update campaigns and stories

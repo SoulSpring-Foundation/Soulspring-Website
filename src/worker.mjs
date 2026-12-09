@@ -1,5 +1,5 @@
 const json=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
-const ready=env=>Boolean(env.EMAIL?.send&&env.TURNSTILE_SITE_KEY&&env.TURNSTILE_SECRET_KEY&&env.CONTACT_FROM&&env.CONTACT_TO);
+const ready=env=>Boolean(env.RESEND_API_KEY&&env.TURNSTILE_SITE_KEY&&env.TURNSTILE_SECRET_KEY);
 const readField=(data,key,max)=>{const s=data.get(key);if(typeof s!=='string'||s.length>max)return '';return s.trim();};
 export default {async fetch(request,env){
  const url=new URL(request.url);
@@ -26,7 +26,9 @@ export default {async fetch(request,env){
   const verify=await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify',{method:'POST',body:new URLSearchParams({secret:env.TURNSTILE_SECRET_KEY,response:token})});
   if(!verify.ok)return json({error:'Security check unavailable. Try again.'},503);
   const result=await verify.json();if(!result.success||result.hostname!==url.hostname||result.action!=='soulspring_form')return json({error:'Security check failed. Please try again.'},403);
-  await env.EMAIL.send({to:env.CONTACT_TO,from:env.CONTACT_FROM,replyTo:email,subject:kind==='volunteer'?'SoulSpring volunteer interest':'SoulSpring website contact',text:`Name: ${name}\nEmail: ${email}\nInterest: ${interest||'Not specified'}\nAge acknowledgement: ${data.get('age_confirm')==='1'?'Yes':'Not selected'}\n\n${message}`});
+  const delivery=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:`Bearer ${env.RESEND_API_KEY}`,'Content-Type':'application/json'},body:JSON.stringify({to:['wazihatanzim14@gmail.com'],from:'SoulSpring <zeroprofit@openrockets.com>',reply_to:email,subject:kind==='volunteer'?'SoulSpring volunteer interest':'SoulSpring website contact',text:`Name: ${name}\nEmail: ${email}\nInterest: ${interest||'Not specified'}\nAge acknowledgement: ${data.get('age_confirm')==='1'?'Yes':'Not selected'}\n\n${message}`})});
+  if(!delivery.ok){console.warn('SoulSpring email delivery rejected',{status:delivery.status});return json({error:'The form could not send right now. Please try again later.'},503);}
+  const receipt=await delivery.json();if(typeof receipt.id!=='string'||!receipt.id){console.warn('SoulSpring email delivery returned no ID');return json({error:'The form could not send right now. Please try again later.'},503);}
   return json({success:true,message:'Your message has been submitted. Thank you for reaching out.'});
- }catch{return json({error:'The form could not send right now. Please try again later.'},503);}
+ }catch{console.warn('SoulSpring form provider request failed');return json({error:'The form could not send right now. Please try again later.'},503);}
 }};
